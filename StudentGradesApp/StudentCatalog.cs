@@ -47,7 +47,10 @@ namespace StudentGradesApp
         }
         public void SortByCourse()
         {
-            _allStudents.Sort(new StudentCourseComparer());
+            _allStudents = _allStudents
+                .OrderBy(s => s.Course)
+                .ThenBy(s => s.LastName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
             UpdateVisibleCollection(_allStudents);
         }
 
@@ -56,9 +59,8 @@ namespace StudentGradesApp
             List<Student> filtered = _allStudents
                 .Where(s => s.HasFail())
                 .OrderBy(s => s.Course)
-                .ThenBy(s => s.LastName)
+                .ThenBy(s => s.LastName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-
             UpdateVisibleCollection(filtered);
         }
 
@@ -92,6 +94,56 @@ namespace StudentGradesApp
             
             _allStudents = loaded ?? new List<Student>();
             UpdateVisibleCollection(_allStudents);
+        }
+
+        // повертає список прізвищ усіх студентів
+        public List<string> GetLastNames()
+        {
+            return _allStudents
+                .Select(s => s.LastName)
+                .ToList();
+        }
+
+
+        //иповертає списки груп для заданого курсу
+        public List<string> GetGroupsByCourse(int course)
+        {
+            return _allStudents
+                .Where(s => s.Course == course)
+                .Select(s => s.Group)
+                .Distinct()
+                .ToList();
+        }
+
+        //загальний середній бал по всіх студентах
+        public double GetOverallAverageGrade()
+        {
+            var allGrades = _allStudents
+                .Where(s => s.Grades != null && s.Grades.Count > 0)
+                .SelectMany(s => s.Grades);
+
+            if (!allGrades.Any())
+                return 0;
+
+            return allGrades.Average();
+        }
+
+        //середній бал по кожному курсу
+        public Dictionary<int, double> GetAverageGradeByCourse()
+        {
+            return _allStudents
+                .Where(s => s.Grades != null && s.Grades.Count > 0)
+                .GroupBy(s => s.Course)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.SelectMany(s => s.Grades).Average()
+                );
+        }
+
+        //кількість студентів які мають хоча б одну 2
+        public int CountStudentsWithFails()
+        {
+            return _allStudents.Count(s => s.HasFail());
         }
     }
 }
